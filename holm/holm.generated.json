@@ -1,0 +1,27 @@
+{
+  "digest": "sha256:46db039711602ff1807f8d30ee1c58df04ab8ae4acae1f95eaf63d20a520f1f2",
+  "inputs": {
+    "symbolHash": "sha256:f8fdc0ee9c14b32d73b26f01e7503776fdf2815340018f34ef8be150d9662cf6",
+    "themeColor": "#634ff1",
+    "name": "Mapus",
+    "subtitle": "Explore and annotate a shared map with Holm sign-in.",
+    "iconStyle": "glass"
+  },
+  "generator": {
+    "id": "holm app identity generate",
+    "version": "0.325.0",
+    "dependencies": {}
+  },
+  "outputs": {
+    "web/404.html": "sha256:97b2c4913519024a13b2348e2440d49353a206d9f41353d468cb75ff1056ea22",
+    "web/apple-touch-icon.png": "sha256:9a30f3ef2c9d327079fb5c2949cca7de47d7771a7be11b477f1fe076e24acbf6",
+    "web/favicon.ico": "sha256:e13388d7afa7ea33b8d38a858aa2f7206076381b330491ed737c86cb8a5d2631",
+    "web/favicon.png": "sha256:55ab41f66e967bbf44d426a551892baffac30a98ecc05714da56035c548c5358",
+    "web/favicon.svg": "sha256:4ed5849f698a7bff693aa302b7636d2a4cd7fabc27c3864a32127e308baf75f1",
+    "web/icon-192.png": "sha256:4d935fb8dcc13c78bec081b4fd5981847975bd65bc44107eab48adbb9a100e34",
+    "web/icon-512.png": "sha256:a64819a72a96f61e6467142108c25c482b7c17707477ca3f01de67e770f9c586",
+    "web/icon-maskable-512.png": "sha256:2600450d91889da6f980cb18e15819e34157d69b8f46ab76e0d25b49ec899ab6",
+    "web/manifest.webmanifest": "sha256:81cab6ff742f8f9c1d855a8c6001d44e6edc5bde32856256ef80c27c3e27a0da",
+    "web/social_preview.png": "sha256:31a5c0862078e48fcdc20f8a61a1bacf3e06f564e7d2c4a564984c0fe2caa1ac"
+  }
+}

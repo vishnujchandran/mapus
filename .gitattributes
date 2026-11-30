@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# The release folder is a byte-exact deployable package, including vendor notices.
+/holm/** -text
