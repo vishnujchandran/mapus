@@ -98,7 +98,7 @@ export function adapt(source, bindings) {
   );
   replace(
     '      objects.push(inst);\n\n      // Create a popup with information about the place',
-    '      objects.push(inst);\n      marker.on("click", function(){\n        if (!erasing) return;\n        marker.remove();\n        port.object(key).remove();\n        objects = $.grep(objects, function(e){ return e.id != key; });\n        $(\'.annotation-item[data-id="\'+key+\'"]\').remove();\n      });\n      renderObjectLayer(inst);\n\n      // Create a popup with information about the place'
+    '      objects.push(inst);\n      inst.marker.on("click", function(){\n        if (!erasing) return;\n        inst.marker.remove();\n        port.object(key).remove();\n        objects = $.grep(objects, function(e){ return e.id != key; });\n        $(\'.annotation-item[data-id="\'+key+\'"]\').remove();\n      });\n      renderObjectLayer(inst);\n\n      // Create a popup with information about the place'
   );
   replace('marker.bindTooltip(\'<h1>\'+place.properties.geocoding.name',
     'marker.bindTooltip(\'<h1>\'+H.escapeHtml(place.properties.geocoding.name)');

@@ -87,6 +87,37 @@ test('erase uses the revision displayed when the user clicked', async () => {
   }
 });
 
+test('erase queued before first local creation acknowledgement still removes the saved annotation', async () => {
+  const { f, port } = await env();
+  try {
+    await open(port);
+    const id = crypto.randomUUID();
+    port.object(id).set({ type: 'marker', color: '#123456', name: 'A', desc: '', m_type: 'none', lat: 1, lng: 2 });
+    port.object(id).remove();
+    await flushTimers(port);
+    assert.equal(f.ds.count('shapes', {}), 0);
+  } finally {
+    await port.leave();
+  }
+});
+
+test('erase advances across its own in-flight local update', async () => {
+  const { f, port, notices } = await env();
+  try {
+    await open(port);
+    const id = crypto.randomUUID();
+    port.object(id).set({ type: 'marker', color: '#123456', name: 'A', desc: '', m_type: 'none', lat: 1, lng: 2 });
+    await flushTimers(port);
+    port.object(id).update({ name: 'B' });
+    port.object(id).remove();
+    await flushTimers(port);
+    assert.equal(f.ds.count('shapes', {}), 0);
+    assert.ok(!notices.some((m) => /changed/.test(m)), notices.join(' | '));
+  } finally {
+    await port.leave();
+  }
+});
+
 test('restored local shapes keep history current after a later edit', async () => {
   const { f, port } = await env();
   try {

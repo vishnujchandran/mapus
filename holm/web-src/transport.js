@@ -103,6 +103,7 @@ export function transport(me, invite, notice) {
           versions.delete(id);
           shapes.delete(id);
           savedShapes.delete(id);
+          localBases.delete(id);
           createdHere.delete(id);
           history.invalidate(id);
           gone.push(id);
@@ -124,7 +125,7 @@ export function transport(me, invite, notice) {
   }
   let attempt = null,
     delayed = false;
-  const detailBases = {};
+  const detailBases = {}, localBases = new Map();
   async function pump() {
     timer = null;
     if (stopped || running || !lease || !render) return;
@@ -152,10 +153,16 @@ export function transport(me, invite, notice) {
             versions.delete(b.key);
             shapes.delete(b.key);
             savedShapes.delete(b.key);
+            localBases.delete(b.key);
             render({historyPatch:true,gone:[b.key],changed:[]});
           } else {
             versions.set(b.key, r.version);
             savedShapes.set(b.key, structuredClone(b.shape));
+            const pendingErase = localBases.get(b.key);
+            if (pendingErase && jobs.has(b.key)) {
+              pendingErase.base = r.version;
+              pendingErase.shape = structuredClone(b.shape);
+            }
           }
           if (playback) {
             history.acknowledge(playback,r.version);
@@ -292,6 +299,7 @@ export function transport(me, invite, notice) {
           key: id,
           base: versions.get(id) || 0,
           shape: structuredClone(shapes.get(id)),
+          localBase: localBases.get(id),
         }));
       return {
         set(v) {
@@ -332,16 +340,22 @@ export function transport(me, invite, notice) {
           dirty();
         },
         remove() {
-          const base = versions.get(id);
-          const saved = base ? structuredClone(savedShapes.get(id) || shapes.get(id)) : null;
+          localBases.set(id, {
+            base: versions.get(id) || 0,
+            shape: versions.has(id) ? structuredClone(savedShapes.get(id) || shapes.get(id)) : null,
+          });
           enqueue(id, () => {
-            if (!base) {
+            const localBase = localBases.get(id);
+            if (!localBase?.base) {
               createdHere.delete(id);
               shapes.delete(id);
               savedShapes.delete(id);
+              localBases.delete(id);
               return null;
             }
-            return { op: 'remove', key: id, base, shape: saved };
+            const op = { op: 'remove', key: id, base: localBase.base, shape: localBase.shape };
+            localBases.delete(id);
+            return op;
           });
         },
       };
