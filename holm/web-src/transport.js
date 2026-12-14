@@ -4,6 +4,7 @@ import {AnnotationHistory} from './history.js';
 const uuid = () => crypto.randomUUID();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const round = (n) => Math.round(n * 1e6) / 1e6; // Match Leaflet GeoJSON and the server's canonical precision.
+const MAX_SHAPE_POINTS = 1024;
 const plain = (s) =>
   String(s ?? '').replace(
     /&(amp|lt|gt|quot|#x27|#x2F);/g,
@@ -17,6 +18,7 @@ export const escapeHtml = (s) =>
 export function transport(me, invite, notice) {
   const versions = new Map(),
     shapes = new Map(),
+    savedShapes = new Map(),
     jobs = new Map();
   let lease,
     render,
@@ -100,6 +102,7 @@ export function transport(me, invite, notice) {
         if (!ids.has(id)) {
           versions.delete(id);
           shapes.delete(id);
+          savedShapes.delete(id);
           createdHere.delete(id);
           history.invalidate(id);
           gone.push(id);
@@ -112,6 +115,7 @@ export function transport(me, invite, notice) {
       versions.set(item.key, item.revision);
       if (item.peer === lease.peer && shapes.has(item.key)) continue;
       shapes.set(item.key, item.shape);
+      savedShapes.set(item.key, structuredClone(item.shape));
       changed.push(item);
     }
     since = d.revision;
@@ -120,6 +124,7 @@ export function transport(me, invite, notice) {
   }
   let attempt = null,
     delayed = false;
+  const detailBases = {};
   async function pump() {
     timer = null;
     if (stopped || running || !lease || !render) return;
@@ -146,14 +151,28 @@ export function transport(me, invite, notice) {
             createdHere.delete(b.key);
             versions.delete(b.key);
             shapes.delete(b.key);
-          } else versions.set(b.key, r.version);
+            savedShapes.delete(b.key);
+            render({historyPatch:true,gone:[b.key],changed:[]});
+          } else {
+            versions.set(b.key, r.version);
+            savedShapes.set(b.key, structuredClone(b.shape));
+          }
           if (playback) {
             history.acknowledge(playback,r.version);
             replay=null;
-            if (b.op==='put') shapes.set(b.key,b.shape);
+            if (b.op==='put') {
+              createdHere.add(b.key);
+              shapes.set(b.key,b.shape);
+            }
             render({historyPatch:true,gone:b.op==='remove'?[b.key]:[],changed:b.op==='put'?[{key:b.key,peer:lease.peer,shape:b.shape}]:[]});
           }
-        } else detailRev[b.field] = r.version;
+        } else {
+          detailRev[b.field] = r.version;
+          if (b.detailBase) {
+            if (jobs.has('detail:' + b.field)) b.detailBase.base = r.version;
+            else delete detailBases[b.field];
+          }
+        }
         attempt = null;
         pull = true;
       }
@@ -184,10 +203,15 @@ export function transport(me, invite, notice) {
       }
       // A peer may erase the target between selecting Undo and committing it.
       // Only this specific rejected revision check leaves the sequence unconsumed.
-      if (replay && err.status===409 && err.message==='Annotation changed; reload to reconcile' && attempt?.key===replay.op.key) {
-        history.invalidate(replay.entry.id);
+      if (err.status===409 && err.message==='Annotation changed; reload to reconcile' && attempt?.op==='remove') {
+        if (replay) history.invalidate(replay.entry.id);
         attempt=null;replay=null;seq--;since=-1;pull=true;
-        notice('That annotation changed. No history action was applied.');
+        notice('That annotation changed. No erase was applied.');
+        return;
+      }
+      if (replay && err.status===409 && err.message==='Map annotation limit reached' && attempt?.op==='put') {
+        attempt=null;replay=null;seq--;since=-1;pull=true;
+        notice('Map annotation limit reached. Free an annotation, then try undo again.');
         return;
       }
       if (err.status && err.status < 500 && err.status !== 429) {
@@ -248,8 +272,8 @@ export function transport(me, invite, notice) {
       enqueue('history',()=>op);
     },
     detail(field, value) {
-      const base = detailRev[field];
-      enqueue('detail:' + field, () => ({ op: 'detail', field, value: plain(value), base }));
+      const detailBase = (detailBases[field] ??= { base: detailRev[field] });
+      enqueue('detail:' + field, () => ({ op: 'detail', field, value: plain(value), base: detailBase.base, detailBase }));
     },
     position(v) {
       if (!lease || stopped) return;
@@ -289,13 +313,18 @@ export function transport(me, invite, notice) {
           const s = shapes.get(id);
           if (!s) return;
           const q = s.points.at(-1);
-          if (q[0] !== p[0] || q[1] !== p[1]) s.points.push(p);
+          if (q[0] === p[0] && q[1] === p[1]) return;
+          if (s.points.length >= MAX_SHAPE_POINTS) {
+            notice('This stroke reached the vertex limit. Start another stroke to continue drawing.');
+            return;
+          }
+          s.points.push(p);
           dirty();
         },
         update(v) {
           const s = shapes.get(id);
           if (!s) return;
-          if (Array.isArray(v.path)) s.points = v.path;
+          if (Array.isArray(v.path)) s.points = v.path.slice(0, MAX_SHAPE_POINTS);
           if (v.name !== undefined) s.name = plain(v.name);
           if (v.desc !== undefined) s.desc = plain(v.desc);
           for (const k of ['area', 'distance']) if (v[k] !== undefined) s[k] = v[k];
@@ -303,14 +332,16 @@ export function transport(me, invite, notice) {
           dirty();
         },
         remove() {
+          const base = versions.get(id);
+          const saved = base ? structuredClone(savedShapes.get(id) || shapes.get(id)) : null;
           enqueue(id, () => {
-            const base = versions.get(id);
             if (!base) {
               createdHere.delete(id);
               shapes.delete(id);
+              savedShapes.delete(id);
               return null;
             }
-            return { op: 'remove', key: id, base };
+            return { op: 'remove', key: id, base, shape: saved };
           });
         },
       };

@@ -28,6 +28,10 @@ export function adapt(source, bindings) {
     "    let warned=0; tiles.on('tileerror',()=>{if(Date.now()-warned>30000){warned=Date.now();H.showError(new Error('Some map tiles could not load.'));}});\n    // Hide the default zoom control."
   );
   replace('https://{s}.tile.openstreetmap.org', 'https://tile.openstreetmap.org');
+  replace(
+    'function resetTools() {\n    drawing = false;',
+    'function resetTools() {\n    cancelMeasurementDraft();\n    drawing = false;'
+  );
   block('function checkAuth()', '// Collapse/expand objects', bindings);
   block('function checkData() {\n    var user', '// Keyboard shortcuts', '');
   replace('db.ref("rooms/"+room+"/objects").push().key', 'port.key()');
@@ -94,8 +98,10 @@ export function adapt(source, bindings) {
   );
   replace(
     '      objects.push(inst);\n\n      // Create a popup with information about the place',
-    '      objects.push(inst);\n      renderObjectLayer(inst);\n\n      // Create a popup with information about the place'
+    '      objects.push(inst);\n      marker.on("click", function(){\n        if (!erasing) return;\n        marker.remove();\n        port.object(key).remove();\n        objects = $.grep(objects, function(e){ return e.id != key; });\n        $(\'.annotation-item[data-id="\'+key+\'"]\').remove();\n      });\n      renderObjectLayer(inst);\n\n      // Create a popup with information about the place'
   );
+  replace('marker.bindTooltip(\'<h1>\'+place.properties.geocoding.name',
+    'marker.bindTooltip(\'<h1>\'+H.escapeHtml(place.properties.geocoding.name)');
   replace(
     'interactive:false, bubblingMouseEvents:false, className:"create-shape-flow", offset: L.point({x: 0, y: -35})});\n          places.push',
     `interactive:true, bubblingMouseEvents:false, className:"create-shape-flow", offset: L.point({x: 0, y: -35})});
@@ -113,7 +119,7 @@ export function adapt(source, bindings) {
   );
   replace(
     "inst.marker.bindTooltip('<h1>'+inst.name",
-    "inst.marker.unbindTooltip().bindTooltip('<h1>'+inst.name"
+    "inst.marker.unbindTooltip().bindTooltip('<h1>'+H.escapeHtml(inst.name)"
   );
   replace('id="shape-name" name=', 'id="shape-name" maxlength="96" name=');
   replace('id="shape-desc" name=', 'id="shape-desc" maxlength="512" name=');

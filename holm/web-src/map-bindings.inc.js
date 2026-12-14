@@ -59,6 +59,13 @@ function finishMeasurement() {
     removeRendered(draft.id);
   }
 }
+function cancelMeasurementDraft() {
+  const draft = objects.find(o => o.id === measurementDraft && o.local && !o.completed);
+  if (!draft) return;
+  port.object(draft.id).remove();
+  removeRendered(draft.id);
+  measurementDraft = null;
+}
 function leaveToolOnEscape() {
   if (map.pm.Draw.getActiveShape() === 'Line') finishMeasurement();
   cursorTool();

@@ -39,17 +39,36 @@ test('global geocoding budget spans rooms and accounts; session cap and geometry
   w.op('b', b.ticket, { op: 'search-slot' });
   for (let n = 1; n < 16; n++) w.tab('m' + n, i);
   assert.throws(() => w.tab('last', i), /limit/);
+  const draw = (points) => ({
+    type: 'draw',
+    complete: true,
+    color: '#888888',
+    name: 'Long stroke',
+    desc: '',
+    marker: 'none',
+    distance: 0,
+    area: 0,
+    points,
+  });
+  w.op('a', a.ticket, {
+    op: 'put',
+    seq: 1,
+    request: id(),
+    key: id(),
+    base: 0,
+    shape: draw(Array.from({ length: 1024 }, (_, n) => [0, n / 10000])),
+  });
   assert.throws(
     () =>
       w.op('a', a.ticket, {
         op: 'put',
-        seq: 1,
+        seq: 2,
         request: id(),
         key: id(),
         base: 0,
-        shape: { type: 'draw', complete: true, color: '#888888', points: Array(1025).fill([0, 0]) },
+        shape: draw(Array.from({ length: 1025 }, (_, n) => [0, n / 10000])),
       }),
     /Invalid/
   );
-  assert.equal(w.ds.count('shapes', {}), 0);
+  assert.equal(w.ds.count('shapes', {}), 1);
 });

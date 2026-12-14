@@ -81,7 +81,7 @@ async function places(kind, query) {
         geometry: { coordinates: c },
         properties: {
           geocoding: {
-            name: escapeHtml(String(p.name || p.label || 'Place').slice(0, 96)),
+            name: String(p.name || p.label || 'Place').slice(0, 96),
             place_id: Number(p.place_id),
           },
         },

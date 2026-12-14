@@ -37,6 +37,13 @@ test(
   'original UI + two members: invite, draw, follow, offline catch-up, GeoJSON, privacy, hosted account links and logout',
   { timeout: 100000 },
   async () => {
+    let html;
+    try {
+      html = await readFile(resolve(root, 'api/map.html'), 'utf8');
+    } catch (e) {
+      if (e.code === 'ENOENT') throw Error('Missing build/holm/api/map.html; run npm run --prefix holm build before browser tests.');
+      throw e;
+    }
     const browser = await chromium.launch({
         executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       }),
@@ -45,7 +52,6 @@ test(
       errors = [],
       outside = [],
       searches = [];
-    const html = await readFile(resolve(root, 'api/map.html'), 'utf8');
     const assets = {
       read: (n) => {
         assert.equal(n, 'map.html');
