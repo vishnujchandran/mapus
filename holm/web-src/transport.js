@@ -307,8 +307,8 @@ export function transport(me, invite, notice) {
           shapes.set(id, {
             type: v.type,
             color: v.color,
-            name: plain(v.name),
-            desc: plain(v.desc),
+            name: String(v.name ?? ''),
+            desc: String(v.desc ?? ''),
             marker: v.m_type || 'none',
             points: [v.type === 'marker' ? [v.lat, v.lng] : [v.initlat, v.initlng]],
             complete: v.type === 'marker' || v.type === 'draw',

@@ -54,6 +54,21 @@ async function waitFor(fn) {
   }
 }
 
+test('initial annotation save preserves literal entity text', async () => {
+  const { f, port } = await env();
+  try {
+    await open(port);
+    const id = crypto.randomUUID();
+    port.object(id).set({ type: 'marker', color: '#123456', name: 'A &amp; B', desc: 'C &lt; D', m_type: 'none', lat: 1, lng: 2 });
+    await flushTimers(port);
+    const row = f.ds.findOne('shapes', { key: id });
+    assert.equal(row.shape.name, 'A &amp; B');
+    assert.equal(row.shape.desc, 'C &lt; D');
+  } finally {
+    await port.leave();
+  }
+});
+
 test('queued map detail writes advance from their acknowledged local predecessor', async () => {
   const { f, port } = await env();
   try {
